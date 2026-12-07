@@ -1,7 +1,7 @@
 // გოგრაჭაძეთა საგვარეულო — offline cache
-const C = 'gograchadze-v2';
+const C = 'gograchadze-v3';
 const CORE = ['./', 'index.html', 'psalter.json', 'manifest.webmanifest', 'icon-192.png'];
-const BIG = ['psalter.json', 'cal.json', 'calt.json'];   // უცვლელი ტექსტები: ჯერ ქეშიდან
+const BIG = ['psalter.json'];   // უცვლელი ტექსტები: ჯერ ქეშიდან
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
