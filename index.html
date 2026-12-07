@@ -46,7 +46,7 @@ h2{color:var(--red);font-size:20px;font-weight:600;margin:6px 0 8px;text-align:c
 
 <style>
 .top{background:linear-gradient(#5c1620,#4a111a);color:#f4e7cf;text-align:center;padding:16px 14px 14px;border-bottom:3px solid var(--gold)}
-.back{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;background:#5c1620;color:#f4e7cf;padding:8px 12px;border-bottom:3px solid var(--gold)}
+.back{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;background:#5c1620;color:#f4e7cf;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;min-height:62px;box-sizing:border-box;border-bottom:3px solid var(--gold)}
 .back button{background:none;border:1px solid #b08d57;color:#f4e7cf;border-radius:10px;min-height:42px;padding:0 14px;font-size:15px;cursor:pointer}
 .back b{font-size:17px;font-weight:600}
 .top img{width:60px;height:60px;object-fit:contain;background:#fbf6ec;border-radius:50%;padding:6px;border:2px solid var(--gold)}
@@ -206,7 +206,7 @@ h2{color:var(--red);font-size:20px;font-weight:600;margin:6px 0 8px;text-align:c
 footer{text-align:center;color:var(--mut);font-size:12.5px;padding:20px 14px 30px}
 footer a{color:var(--mut)}
 </style>
-<footer><span id="whoLbl"></span> <a href="#" id="outLink" class="hidden">გასვლა</a></footer>
+<footer><span id="whoLbl"></span> <a href="#" id="nameLink" class="hidden">სახელის შეცვლა</a> <a href="#" id="outLink" class="hidden">გასვლა</a></footer>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -290,6 +290,13 @@ async function login(){
   }
 }
 getRedirectResult(auth).catch(fail);
+$('#nameLink').onclick = e => { e.preventDefault(); if (!S.me) return;
+  sheet(`<h3>სახელის შეცვლა</h3><label>სახელი და გვარი</label><input id="nn" value="${esc(S.me.name||'')}"><label>ტელეფონი</label><input id="np" inputmode="tel" value="${esc(S.me.phone||'')}">
+    <div class="row" style="margin-top:14px"><button class="btn p" id="ngo">შენახვა</button><button class="btn" data-x>გაუქმება</button></div>`);
+  $('#ngo').onclick = async () => { const name = $('#nn').value.trim(); if (name.split(/\s+/).length < 2) return toast('ჩაწერეთ სახელიც და გვარიც');
+    try { await updateDoc(doc(db,'users',S.user.uid), { name, phone: $('#np').value.trim() });
+      if (S.me.kath) await setDoc(doc(db,'kathismata',String(S.me.kath)), {reader:name}, {merge:true}).catch(()=>{});
+      close(); toast('შეინახა'); } catch (e) { fail(e); } }; };
 $('#outLink').onclick = async e => { e.preventDefault(); if (await ask('გამოხვიდეთ ანგარიშიდან?', 'გასვლა')) signOut(auth); };
 
 function handleAuth(u){
@@ -341,7 +348,7 @@ function renderHome(){
     h = `<div class="card mine"><div class="mut">${esc(r.name)}</div><div class="num">კათიზმა ${ORD[k-1]}</div><div class="ps">ფსალმუნები ${KPS[k-1]}</div>
       <div style="margin:10px 0">${d ? `<span class="badge ok">✔ წაკითხულია · ${fmt(x.doneAt)}</span>` : `<span class="badge">წრე ${round()} · ჯერ არ არის წაკითხული</span>`}</div>
       <button class="btn p" id="hOpen" style="min-width:220px;font-size:18px;min-height:54px">📖 კითხვა</button></div>`; }
-  $('#homeBox').innerHTML = h;
+  $('#homeBox').innerHTML = h; $('#nameLink').classList.toggle('hidden', !r);
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on('#hLogin', login); on('#hOpen', () => openBook(r.kath, true));
   on('#rgo', async () => {
