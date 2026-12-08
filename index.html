@@ -134,7 +134,7 @@ body.navon{padding-bottom:76px}
   <div id="homeBox"></div>
   <div class="tiles hidden" id="tiles"></div>
   <div class="card hidden" style="text-align:center" id="roundCard">
-    <div><b style="color:var(--red)" id="roundLbl">წრე 1</b><span class="mut" id="roundProg"></span></div>
+    <div><b style="color:var(--red)" id="roundLbl">დღეს</b><span class="mut" id="roundProg"></span></div>
     <div class="prog"><i id="roundBar" style="width:0"></i></div>
   </div>
 </main>
@@ -258,7 +258,7 @@ body.navon{padding-bottom:76px}
 <main class="wrap hidden" id="v-admin">
     <div class="card"><b style="color:var(--red)">ახალი მოთხოვნები</b><div id="reqList"></div></div>
   <div class="card"><b style="color:var(--red)">მკითხველები</b><div id="rdList"></div></div>
-  <div class="card"><div class="row"><b style="color:var(--red);flex:1">კათიზმების მდგომარეობა</b><button class="btn s" id="newRound">ახალი წრე</button></div>
+  <div class="card"><div class="row"><b style="color:var(--red);flex:1">კათიზმების მდგომარეობა</b><span class="mut" style="font-size:13px">დღევანდელი</span></div>
     <div class="ag" id="ag" style="margin-top:8px"></div></div>
   <div class="card"><div class="row"><b style="color:var(--red);flex:1">სარეზერვო ასლი</b><button class="btn s" id="backupBtn">⬇ ასლის გადმოწერა</button></div>
     <div class="mut" style="margin-top:6px">მთელი ბაზა ერთ ფაილად ინახება თქვენს კომპიუტერში. რეკომენდებულია თვეში ერთხელ.</div></div>
@@ -325,7 +325,10 @@ const role = () => S.me?.role || 'none';
 const isAdmin = () => ['admin','owner'].includes(role());
 const isOwner = () => role() === 'owner';
 const isMember = () => isAdmin() || role() === 'member';
-const round = () => S.meta.round || 1;
+const todayKey = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Tbilisi', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+const round = () => todayKey();   // წრე = დღე: ყოველ დილით ყველა კათიზმა თავიდან იკითხება
+const todayLbl = () => { const [y,m,d] = todayKey().split('-'); return `${+d} ${MON[+m-1]}`; };
+let lastDay = todayKey(); setInterval(() => { if (todayKey() !== lastDay) { lastDay = todayKey(); renderAll(); } }, 60000);
 const isDone = k => { const x = S.kath[k]; return x && x.done && x.round === round(); };
 const logIt = action => addDoc(collection(db, 'log'), { action, uid: S.user.uid, name: S.me?.name || '', at: serverTimestamp() }).catch(() => {});
 
@@ -420,7 +423,7 @@ function renderHome(){
   else if (!r.kath) h = `<div class="card" style="text-align:center"><h2>${esc(r.name)}</h2><p class="mut">კათიზმა ჯერ არ მოგენიჭათ.</p></div>`;
   else { const k = r.kath, d = isDone(k), x = S.kath[k] || {};
     h = `<div class="card mine"><div class="mut">${esc(r.name)}</div><div class="num">კათიზმა ${ORD[k-1]}</div><div class="ps">ფსალმუნები ${KPS[k-1]}</div>
-      <div style="margin:10px 0">${d ? `<span class="badge ok">✔ წაკითხულია · ${fmt(x.doneAt)}</span>` : `<span class="badge">წრე ${round()} · ჯერ არ არის წაკითხული</span>`}</div>
+      <div style="margin:10px 0">${d ? `<span class="badge ok">✔ წაკითხულია · ${fmt(x.doneAt)}</span>` : `<span class="badge">დღეს (${todayLbl()}) ჯერ არ არის წაკითხული</span>`}</div>
       <button class="btn p" id="hOpen" style="min-width:220px;font-size:18px;min-height:54px">📖 კითხვა</button></div>`; }
   $('#homeBox').innerHTML = h; $('#nameLink').classList.toggle('hidden', !r);
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
@@ -433,7 +436,7 @@ function renderHome(){
   $('#tiles').classList.toggle('hidden', !isMember());
   $('#roundCard').classList.toggle('hidden', !isMember());
   const n = [...Array(20)].filter((_,i) => isDone(i+1)).length;
-  $('#roundLbl').textContent = `წრე ${round()}`; $('#roundProg').textContent = ` · წაკითხულია ${n} / 20`; $('#roundBar').style.width = (n*5)+'%';
+  $('#roundLbl').textContent = `დღეს, ${todayLbl()}`; $('#roundProg').textContent = ` · წაკითხულია ${n} / 20`; $('#roundBar').style.width = (n*5)+'%';
 }
 
 /* ===== TILES ===== */
@@ -489,7 +492,7 @@ function drawPage(){
   const {k,pages,i,mine} = bk, last = i === pages.length - 1;
   let h = pages[i];
   if (last && k) h += mine
-    ? (isDone(k) ? `<div class="fin"><span class="badge ok">✔ ამ წრეში უკვე წაკითხულია</span></div>`
+    ? (isDone(k) ? `<div class="fin"><span class="badge ok">✔ დღეს უკვე წაკითხულია</span></div>`
                  : `<div class="fin"><div class="rule">✠</div><p>დაასრულეთ კითხვა?</p><button class="btn p" id="bDone">✔ წავიკითხე</button></div>`)
     : `<div class="fin"><div class="rule">✠</div><div class="mut">დასასრული კათიზმისა</div></div>`;
   $('#bLeaf').innerHTML = h; $('#bLeaf').style.fontSize = fsz+'px';
@@ -578,8 +581,6 @@ function manage(uid){
       logIt(`${u.name}: ${ROLE[b.dataset.r]}`); close(); } catch (e) { fail(e); }
   });
 }
-$('#newRound').onclick = async () => { if (await ask('დაიწყოს ახალი წრე? ყველა წაკითხვის ნიშანი განულდება.', 'დაწყება')) {
-  try { await setDoc(doc(db,'meta','main'), {round: round()+1}, {merge:true}); logIt(`დაიწყო წრე ${round()+1}`); } catch (e) { fail(e); } } };
 
 $('#backupBtn').onclick = async () => {
   try {
