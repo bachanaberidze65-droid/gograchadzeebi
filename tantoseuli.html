@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>თანთოსეული · Tantoseuli</title>
+<meta name="theme-color" content="#F2EBDD">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian:wght@300;400;600&family=Noto+Sans+Georgian:wght@400;500;600&family=Oswald:wght@400&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2EBDD;--paper:#F8F3E9;--ink:#2A251E;--mid:#6E6555;--ochre:#9A6E26;--ochre2:#B8955A;--line:#CDBB98}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Serif Georgian',Georgia,serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ochre)}
+.wrap{max-width:560px;margin:0 auto;padding:28px 20px 48px}
+.hidden{display:none!important}
+.mark{display:block;margin:0 auto}
+.brand{text-align:center;margin-top:14px}
+.brand h1{margin:0;font-size:34px;line-height:1.2;font-weight:600;color:var(--ochre)}
+.brand h1 span{font-weight:300;color:var(--ochre2)}
+.latin{font-family:'Cormorant Garamond',serif;font-weight:600;letter-spacing:4px;color:var(--mid);font-size:14px;margin:4px 0 0}
+.rule{width:40px;height:1px;background:var(--ochre);margin:18px auto}
+.card{background:var(--paper);border:1px solid var(--line);padding:22px 20px;margin-top:22px}
+.owner{text-align:center}
+.owner .lbl{font-family:'Noto Sans Georgian',sans-serif;font-size:12px;letter-spacing:1px;color:var(--mid);margin:0}
+.owner .name{font-size:28px;font-weight:600;margin:6px 0 2px;line-height:1.25}
+.owner .num{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--ochre);margin:6px 0 0}
+.owner .msg{font-size:15px;line-height:1.6;margin:16px 0 0;white-space:pre-line}
+.owner .date{font-family:'Noto Sans Georgian',sans-serif;font-size:12px;color:var(--mid);margin:12px 0 0}
+.sec h2{font-size:15px;font-weight:600;color:var(--ochre);margin:0 0 10px;letter-spacing:.5px}
+.sec p{font-size:14.5px;line-height:1.7;margin:0}
+.sec .en{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:17px;line-height:1.45;color:#5A5246;margin-top:10px}
+.motto{background:var(--ochre);color:#FBF6EC;text-align:center;padding:16px 18px;margin-top:22px}
+.motto p{margin:0;font-size:14px}
+.motto .en{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:17px;margin-top:4px;color:#F3E8D2}
+.facts{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-family:'Noto Sans Georgian',sans-serif;font-size:13px}
+.facts span:nth-child(odd){color:var(--mid)}
+.facts span:nth-child(even){text-align:right}
+.foot{text-align:center;font-family:'Noto Sans Georgian',sans-serif;font-size:12px;color:var(--mid);margin-top:28px;line-height:1.7}
+.warn{border-color:#B5523B;color:#7A2E1E;text-align:center}
+/* admin */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 12px}
+.bar input,.bar select{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--line);background:#fff;color:var(--ink);min-height:42px}
+.bar input{flex:1 1 160px}
+.btn{font-family:'Noto Sans Georgian',sans-serif;font-size:14px;font-weight:500;padding:10px 16px;min-height:44px;border:1px solid var(--ochre);background:var(--ochre);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ochre)}
+.btn.danger{background:transparent;border-color:#B5523B;color:#9A3A26}
+.stats{font-family:'Noto Sans Georgian',sans-serif;font-size:13px;color:var(--mid)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.tile{font-family:'Noto Sans Georgian',sans-serif;text-align:left;border:1px solid var(--line);background:var(--paper);padding:7px 8px;min-height:56px;cursor:pointer;color:var(--ink)}
+.tile b{font-family:'Cormorant Garamond',serif;font-size:17px;color:var(--ochre);display:block;line-height:1.1}
+.tile small{display:block;font-size:11px;line-height:1.3;margin-top:3px;color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.on{background:#EADCC0;border-color:var(--ochre)}
+.tile.on small{color:var(--ink)}
+.field{display:block;margin-top:12px;font-family:'Noto Sans Georgian',sans-serif;font-size:13px;color:var(--mid)}
+.field input,.field textarea{display:block;width:100%;margin-top:4px;font:inherit;font-family:'Noto Serif Georgian',serif;font-size:16px;color:var(--ink);padding:10px;border:1px solid var(--line);background:#fff}
+.field textarea{min-height:90px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.modal{position:fixed;inset:0;background:rgba(42,37,30,.45);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:20px}
+.sheet h3{margin:0;font-size:20px;color:var(--ochre)}
+.link{font-family:'Noto Sans Georgian',sans-serif;font-size:12px;word-break:break-all;color:var(--mid);margin-top:8px}
+@media(min-width:620px){.modal{align-items:center}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<svg class="mark" width="96" height="96" viewBox="0 0 100 100" fill="none" role="img" aria-label="თანთოღლების მარნის ნიშანი">
+<defs><path id="mt" d="M13 50 A37 37 0 0 1 87 50"></path><path id="mb" d="M7.5 50 A42.5 42.5 0 0 0 92.5 50"></path></defs>
+<circle cx="50" cy="50" r="48" stroke="#9A6E26" stroke-width="1.6"></circle>
+<circle cx="50" cy="50" r="45.5" stroke="#9A6E26" stroke-width="0.5"></circle>
+<circle cx="50" cy="50" r="31" stroke="#9A6E26" stroke-width="0.9"></circle>
+<text font-family="'Cormorant Garamond', serif" font-size="9.2" font-weight="600" letter-spacing="1.6" fill="#9A6E26"><textPath href="#mt" startOffset="50%" text-anchor="middle">TANTOGHLI MARANI</textPath></text>
+<text font-family="'Cormorant Garamond', serif" font-size="6.5" font-weight="600" letter-spacing="2.4" fill="#9A6E26"><textPath href="#mb" startOffset="50%" text-anchor="middle">GEORGIA</textPath></text>
+<path d="M14.5 56 L16 54.5 L17.5 56 L16 57.5 Z M82.5 56 L84 54.5 L85.5 56 L84 57.5 Z" fill="#9A6E26"></path>
+<text x="50" y="62" text-anchor="middle" font-family="'Noto Serif Georgian', Georgia, serif" font-size="34" font-weight="600" fill="#9A6E26">თ</text>
+</svg>
+
+<div class="brand">
+<h1>თანთო<span>სეული</span></h1>
+<p class="latin">TANTOSEULI · TANTO'S WINE</p>
+</div>
+
+<!-- ===== public bottle page ===== -->
+<main id="pub">
+<div id="pubLoading" class="card owner"><p class="lbl">იტვირთება…</p></div>
+
+<div id="pubOwner" class="card owner hidden">
+<p class="lbl" id="oLbl">ეს ბოთლი ეკუთვნის · This bottle belongs to</p>
+<p class="name" id="oName"></p>
+<p class="num" id="oNum"></p>
+<p class="msg" id="oMsg"></p>
+<p class="date" id="oDate"></p>
+</div>
+
+<div id="pubBad" class="card warn hidden">
+<p style="margin:0;font-size:16px;font-weight:600">ასეთი ბოთლი ვერ მოიძებნა</p>
+<p style="margin:8px 0 0;font-family:'Noto Sans Georgian',sans-serif;font-size:13px">შეამოწმეთ QR კოდი. თუ ბოთლზე სხვა ნიშანი არ არის, შესაძლოა ის ორიგინალი არ იყოს.<br>This bottle was not found — it may not be genuine.</p>
+</div>
+
+<div class="motto">
+<p>„ვაზს შრომა უყვარს, ღვინოს — მოთმინება“</p>
+<p class="en">“The vine loves labour, the wine — patience.”</p>
+</div>
+
+<div class="card sec">
+<h2>თანთოს ისტორია · The story</h2>
+<p>აჭარაში, ოსმალთა ბატონობის საუკუნეებში, ღვინის დაყენება თითქმის გაქრა — ვაზი კი ეზოებში მაინც ცოცხლობდა. ოჯახის გადმოცემით, ჩვენი წინაპარი თანთო თავის ვაზს უვლიდა და ცოტაოდენ ღვინოს სახლისა და სტუმრისთვის აყენებდა. თანთოსეული ამ ხსოვნის გაგრძელებაა.</p>
+<p class="en">In Adjara, centuries of Ottoman rule all but ended winemaking — yet the vine lived on in family yards. Our family tells that our ancestor Tanto tended his vine and made a little wine for his home and his guests. Tantoseuli carries that memory on.</p>
+</div>
+
+<div class="card sec">
+<h2>ღვინო · The wine</h2>
+<p>დღეს რქაწითელის ყურძენს ვყიდულობთ და ღვინოს ოჯახში, არაფრის დამატების გარეშე ვაყენებთ.</p>
+<p class="en">Today we buy Rkatsiteli grapes and make the wine at home, adding nothing.</p>
+<div class="rule" style="margin:16px 0"></div>
+<div class="facts">
+<span>ჯიში / Grape</span><span>რქაწითელი · Rkatsiteli</span>
+<span>ტიპი / Type</span><span>თეთრი მშრალი · White dry</span>
+<span>შემადგენლობა / Made of</span><span>მხოლოდ ყურძენი · Only grapes</span>
+<span>მოცულობა / Volume</span><span>700 ml</span>
+<span>ჩამოსხმა / Bottles</span><span>200</span>
+<span>დამყენებელი / Winemaker</span><span>ბაჩანა ბერიძე</span>
+</div>
+</div>
+
+<p class="foot">თანთოღლების მარანი · Tantoghli Marani<br>საქართველო · Georgia</p>
+</main>
+
+<!-- ===== admin ===== -->
+<section id="adm" class="hidden">
+<div id="cfgWarn" class="card warn hidden"><p style="margin:0;font-family:'Noto Sans Georgian',sans-serif;font-size:13px">Firebase-ის კონფიგურაცია ჯერ არ არის ჩასმული (ფაილის ბოლოში, FIREBASE_CONFIG) — დააკოპირე გოგრაჭაძეების index.html-დან.</p></div>
+
+<div id="login" class="card hidden">
+<h2 style="margin:0 0 6px;font-size:17px;color:var(--ochre)">მარნის მართვა</h2>
+<p style="margin:0;font-family:'Noto Sans Georgian',sans-serif;font-size:13px;color:var(--mid)">შესვლა მხოლოდ ადმინის Google ანგარიშით.</p>
+<div class="row"><button class="btn" id="lBtn" type="button">Google-ით შესვლა</button></div>
+<p id="lErr" class="link" style="color:#9A3A26"></p>
+</div>
+
+<div id="panel" class="hidden">
+<div class="bar">
+<input id="q" type="search" placeholder="ძებნა: ნომერი ან სახელი">
+<select id="flt" aria-label="ფილტრი"><option value="all">ყველა</option><option value="free">თავისუფალი</option><option value="on">გაჩუქებული</option></select>
+<a class="btn ghost" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← საგვარეულო</a>
+<button class="btn ghost" id="outBtn" type="button">გასვლა</button>
+</div>
+<div id="importBox" class="card hidden" style="margin-top:0">
+<p style="margin:0 0 8px;font-family:'Noto Sans Georgian',sans-serif;font-size:13px">ერთჯერადი ნაბიჯი: გახსენი tantoseuli-import.json, მთლიანი შიგთავსი ჩასვი აქ და დააჭირე „ჩატვირთვას“.</p>
+<label class="field" style="margin-top:0"><textarea id="importTxt" placeholder="{ ... }"></textarea></label>
+<div class="row"><button class="btn" id="importBtn" type="button">200 ბოთლის ჩატვირთვა</button></div>
+</div>
+<p class="stats" id="stats"></p>
+<div class="grid" id="grid"></div>
+</div>
+</section>
+</div>
+
+<div class="modal hidden" id="modal">
+<div class="sheet">
+<h3 id="mTitle"></h3>
+<p class="link" id="mLink"></p>
+<label class="field">სახელი და გვარი<input id="mName" type="text" placeholder="მაგ.: გოჩა ბერიძე"></label>
+<label class="field">მისალოცი (არასავალდებულო)<textarea id="mMsg" placeholder="მოკლე სიტყვა მისთვის…"></textarea></label>
+<label class="field">თარიღი<input id="mDate" type="date"></label>
+<div class="row">
+<button class="btn" id="mSave" type="button">შენახვა</button>
+<button class="btn ghost" id="mClose" type="button">დახურვა</button>
+<button class="btn danger" id="mClear" type="button">გასუფთავება</button>
+</div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ===== ჩასვი გოგრაჭაძეების აპლიკაციის firebaseConfig (იგივე, რაც index.html-შია) =====
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDADtsHT8KabEbHisPwutisIkyQ4ye0tyk",
+  authDomain: "gograchadzeebi.firebaseapp.com",
+  projectId: "gograchadzeebi",
+  storageBucket: "gograchadzeebi.firebasestorage.app",
+  messagingSenderId: "31397109652",
+  appId: "1:31397109652:web:4b5e1195ade3e6a5d77981"
+};
+const ADMIN_EMAIL = "bachanaberidze65@gmail.com";
+const TOTAL = 200;
+const BASE = location.origin + location.pathname;
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const code = (params.get('b') || '').trim().toLowerCase();
+const isAdmin = params.has('admin');
+const fmtDate = d => { if(!d) return ''; const [y,m,dd] = d.split('-'); return `${dd}.${m}.${y}`; };
+
+const ready = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+let db = null, auth = null;
+if (ready) { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); auth = firebase.auth(); }
+
+// ----- public -----
+function showPublic(){
+  $('pub').classList.remove('hidden');
+  if (!code){ $('pubLoading').classList.add('hidden'); return; }
+  if (!/^[2-9a-z]{6}$/.test(code) || !ready){ $('pubLoading').classList.add('hidden'); $('pubBad').classList.remove('hidden'); return; }
+  db.collection('wineBottles').doc(code).get().then(s => {
+    $('pubLoading').classList.add('hidden');
+    const b = s.exists ? s.data() : null;
+    if (!b){ $('pubBad').classList.remove('hidden'); return; }
+    $('pubOwner').classList.remove('hidden');
+    $('oNum').textContent = `№ ${b.n} / ${TOTAL}`;
+    if (b.name){
+      $('oName').textContent = b.name;
+      $('oMsg').textContent = b.msg || '';
+      $('oDate').textContent = b.date ? 'გაჩუქდა · Gifted ' + fmtDate(b.date) : '';
+    } else {
+      $('oLbl').textContent = 'ორიგინალი ბოთლი · Genuine bottle';
+      $('oName').textContent = 'თანთოსეული';
+    }
+  }).catch(() => { $('pubLoading').classList.add('hidden'); $('pubBad').classList.remove('hidden'); });
+}
+
+// ----- admin -----
+let index = {}, bottles = {}, cur = null;
+function showAdmin(){
+  $('pub').classList.add('hidden'); $('adm').classList.remove('hidden');
+  if (!ready){ $('cfgWarn').classList.remove('hidden'); return; }
+  auth.getRedirectResult().catch(e => $('lErr').textContent = 'შესვლა ვერ მოხერხდა: ' + e.code);
+  auth.onAuthStateChanged(u => {
+    const ok = !!u && u.email === ADMIN_EMAIL;
+    $('login').classList.toggle('hidden', ok);
+    $('panel').classList.toggle('hidden', !ok);
+    if (u && !ok){ $('lErr').textContent = 'ეს ანგარიში ადმინი არ არის: ' + u.email; auth.signOut(); }
+    if (ok) load();
+  });
+  $('lBtn').onclick = () => {
+    $('lErr').textContent = '';
+    const p = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(p).catch(e => {
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') auth.signInWithRedirect(p);
+      else $('lErr').textContent = 'შესვლა ვერ მოხერხდა: ' + e.code;
+    });
+  };
+  $('outBtn').onclick = () => auth.signOut();
+  $('q').oninput = render; $('flt').onchange = render; $('importBtn').onclick = doImport;
+}
+function load(){
+  db.collection('wineBottles').get().then(qs => {
+    index = {}; bottles = {};
+    qs.forEach(d => { const v = d.data(); bottles[d.id] = v; if (v.n) index[v.n] = d.id; });
+    $('importBox').classList.toggle('hidden', qs.size > 0);
+    render();
+  }).catch(e => { $('stats').textContent = 'წაკითხვა ვერ მოხერხდა (' + e.code + '). შეამოწმე Firestore-ის წესები.'; });
+}
+function doImport(){
+  let data;
+  try { data = JSON.parse($('importTxt').value); } catch(e){ alert('JSON არასწორია'); return; }
+  const list = Object.entries(data.index || {});
+  if (list.length !== TOTAL){ alert('ფაილში ' + list.length + ' ბოთლია, უნდა იყოს ' + TOTAL); return; }
+  const batch = db.batch();
+  list.forEach(([n, c]) => batch.set(db.collection('wineBottles').doc(c), { n: Number(n) }));
+  batch.commit().then(() => { $('importTxt').value = ''; load(); }).catch(e => alert('ვერ მოხერხდა: ' + e.code));
+}
+function render(){
+  const q = $('q').value.trim().toLowerCase(), f = $('flt').value, g = $('grid');
+  g.innerHTML = ''; let given = 0;
+  for (let n = 1; n <= TOTAL; n++){
+    const c = index[n]; if (!c) continue;
+    const b = bottles[c] || {}; const on = !!b.name; if (on) given++;
+    if (f === 'free' && on) continue; if (f === 'on' && !on) continue;
+    if (q && !(String(n) === q || (b.name || '').toLowerCase().includes(q))) continue;
+    const t = document.createElement('button');
+    t.type = 'button'; t.className = 'tile' + (on ? ' on' : '');
+    const bb = document.createElement('b'); bb.textContent = '№ ' + n;
+    const sm = document.createElement('small'); sm.textContent = on ? b.name : 'თავისუფალი';
+    t.append(bb, sm); t.onclick = () => openBottle(n); g.append(t);
+  }
+  $('stats').textContent = `გაჩუქებული: ${given} / ${TOTAL} · თავისუფალი: ${TOTAL - given}`;
+}
+function openBottle(n){
+  const c = index[n], b = bottles[c] || {};
+  cur = { n, c };
+  $('mTitle').textContent = `ბოთლი № ${n} / ${TOTAL}`;
+  $('mLink').textContent = BASE + '?b=' + c;
+  $('mName').value = b.name || ''; $('mMsg').value = b.msg || '';
+  $('mDate').value = b.date || new Date().toISOString().slice(0,10);
+  $('modal').classList.remove('hidden'); $('mName').focus();
+}
+$('mClose').onclick = () => $('modal').classList.add('hidden');
+$('mSave').onclick = () => {
+  const name = $('mName').value.trim();
+  if (!name){ alert('ჩაწერე სახელი და გვარი'); return; }
+  const rec = { n: cur.n, name, msg: $('mMsg').value.trim(), date: $('mDate').value };
+  db.collection('wineBottles').doc(cur.c).set(rec).then(() => { bottles[cur.c] = rec; render(); $('modal').classList.add('hidden'); })
+    .catch(e => alert('შენახვა ვერ მოხერხდა: ' + e.code));
+};
+$('mClear').onclick = () => {
+  if (!confirm(`№ ${cur.n}-დან სახელი წაიშალოს?`)) return;
+  const rec = { n: cur.n };
+  db.collection('wineBottles').doc(cur.c).set(rec).then(() => { bottles[cur.c] = rec; render(); $('modal').classList.add('hidden'); })
+    .catch(e => alert('ვერ მოხერხდა: ' + e.code));
+};
+
+isAdmin ? showAdmin() : showPublic();
+</script>
+</body>
+</html>
