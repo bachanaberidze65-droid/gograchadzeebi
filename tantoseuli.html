@@ -112,17 +112,10 @@ a{color:var(--ochre)}
 
 <div class="card sec">
 <h2>ღვინო · The wine</h2>
-<p>დღეს რქაწითელის ყურძენს ვყიდულობთ და ღვინოს ოჯახში, არაფრის დამატების გარეშე ვაყენებთ.</p>
-<p class="en">Today we buy Rkatsiteli grapes and make the wine at home, adding nothing.</p>
+<p id="wKa">დღეს რქაწითელის ყურძენს ვყიდულობთ და ღვინოს ოჯახში, არაფრის დამატების გარეშე ვაყენებთ.</p>
+<p class="en" id="wEn">Today we buy Rkatsiteli grapes and make the wine at home, adding nothing.</p>
 <div class="rule" style="margin:16px 0"></div>
-<div class="facts">
-<span>ჯიში / Grape</span><span>რქაწითელი · Rkatsiteli</span>
-<span>ტიპი / Type</span><span>თეთრი მშრალი · White dry</span>
-<span>შემადგენლობა / Made of</span><span>მხოლოდ ყურძენი · Only grapes</span>
-<span>მოცულობა / Volume</span><span>700 ml</span>
-<span>ჩამოსხმა / Bottles</span><span>200</span>
-<span>დამყენებელი / Winemaker</span><span>ბაჩანა ბერიძე</span>
-</div>
+<div class="facts" id="facts"></div>
 </div>
 
 <p class="foot">თანთოღლების მარანი · Tantoghli Marani<br>საქართველო · Georgia</p>
@@ -141,6 +134,15 @@ a{color:var(--ochre)}
 
 <div id="panel" class="hidden">
 <div class="bar">
+<select id="bSel" aria-label="ჩამოსხმა" style="flex:1 1 200px"></select>
+<button class="btn" id="bNew" type="button">+ ახალი ჩამოსხმა</button>
+</div>
+<div class="bar" style="margin-top:0">
+<button class="btn ghost" id="bEdit" type="button">✎ მონაცემები</button>
+<button class="btn ghost" id="bPrint" type="button">🖨 QR სტიკერები</button>
+<button class="btn ghost" id="bCsv" type="button">⬇ კოდები</button>
+</div>
+<div class="bar" style="margin-top:0">
 <input id="q" type="search" placeholder="ძებნა: ნომერი ან სახელი">
 <select id="flt" aria-label="ფილტრი"><option value="all">ყველა</option><option value="free">თავისუფალი</option><option value="on">გაჩუქებული</option></select>
 <a class="btn ghost" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← საგვარეულო</a>
@@ -172,6 +174,27 @@ a{color:var(--ochre)}
 </div>
 </div>
 
+<div class="modal hidden" id="bModal">
+<div class="sheet">
+<h3 id="bmTitle">ახალი ჩამოსხმა</h3>
+<label class="field">დასახელება (შენთვის)<input id="bmName" type="text" placeholder="მაგ.: რქაწითელი 2027"></label>
+<label class="field">ჯიში · Grape<input id="bmGrape" type="text" placeholder="რქაწითელი · Rkatsiteli"></label>
+<label class="field">ტიპი · Type<input id="bmType" type="text" placeholder="თეთრი მშრალი · White dry"></label>
+<label class="field">მოსავლის წელი · Vintage<input id="bmVint" type="text" inputmode="numeric" placeholder="2026"></label>
+<label class="field">ალკოჰოლი, %<input id="bmAlc" type="text" inputmode="decimal" placeholder="12.5"></label>
+<label class="field">მოცულობა<input id="bmVol" type="text" placeholder="700 ml"></label>
+<label class="field">ტექსტი ქართულად (გვერდზე, „ღვინო“)<textarea id="bmKa"></textarea></label>
+<label class="field">ტექსტი ინგლისურად<textarea id="bmEn"></textarea></label>
+<label class="field" id="bmCountWrap">ბოთლების რაოდენობა<input id="bmCount" type="number" min="1" max="2000" value="200"></label>
+<p class="link" id="bmNote"></p>
+<div class="row">
+<button class="btn" id="bmSave" type="button">შენახვა</button>
+<button class="btn ghost" id="bmClose" type="button">დახურვა</button>
+</div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -186,30 +209,48 @@ const FIREBASE_CONFIG = {
   appId: "1:31397109652:web:4b5e1195ade3e6a5d77981"
 };
 const ADMIN_EMAIL = "bachanaberidze65@gmail.com";
-const TOTAL = 200;
 const BASE = location.origin + location.pathname;
+const DEF_ID = 'b1';
+const DEF = { name: 'რქაწითელი · პირველი ჩამოსხმა', grape: 'რქაწითელი · Rkatsiteli', type: 'თეთრი მშრალი · White dry', vintage: '', alc: '', vol: '700 ml', total: 200,
+  ka: 'დღეს რქაწითელის ყურძენს ვყიდულობთ და ღვინოს ოჯახში, არაფრის დამატების გარეშე ვაყენებთ.',
+  en: 'Today we buy Rkatsiteli grapes and make the wine at home, adding nothing.' };
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const code = (params.get('b') || '').trim().toLowerCase();
 const isAdmin = params.has('admin');
 const fmtDate = d => { if(!d) return ''; const [y,m,dd] = d.split('-'); return `${dd}.${m}.${y}`; };
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const ready = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 let db = null, auth = null;
 if (ready) { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); auth = firebase.auth(); }
+const bid = b => (b && b.batch) || DEF_ID;
+const withDef = x => Object.assign({}, DEF, x || {});
 
 // ----- public -----
+function fillWine(info){
+  const i = withDef(info);
+  $('wKa').textContent = i.ka; $('wEn').textContent = i.en;
+  const rows = [['ჯიში / Grape', i.grape], ['ტიპი / Type', i.type], ['შემადგენლობა / Made of', 'მხოლოდ ყურძენი · Only grapes']];
+  if (i.vintage) rows.push(['მოსავალი / Vintage', i.vintage]);
+  if (i.alc) rows.push(['ალკოჰოლი / Alc.', i.alc + '% vol.']);
+  rows.push(['მოცულობა / Volume', i.vol], ['ჩამოსხმა / Bottles', String(i.total)], ['დამყენებელი / Winemaker', 'ბაჩანა ბერიძე']);
+  $('facts').innerHTML = rows.map(([a, b]) => `<span>${esc(a)}</span><span>${esc(b)}</span>`).join('');
+}
 function showPublic(){
   $('pub').classList.remove('hidden');
+  fillWine(null);
   if (!code){ $('pubLoading').classList.add('hidden'); return; }
   if (!/^[2-9a-z]{6}$/.test(code) || !ready){ $('pubLoading').classList.add('hidden'); $('pubBad').classList.remove('hidden'); return; }
-  db.collection('wineBottles').doc(code).get().then(s => {
-    $('pubLoading').classList.add('hidden');
+  db.collection('wineBottles').doc(code).get().then(async s => {
     const b = s.exists ? s.data() : null;
-    if (!b){ $('pubBad').classList.remove('hidden'); return; }
-    $('pubOwner').classList.remove('hidden');
-    $('oNum').textContent = `№ ${b.n} / ${TOTAL}`;
+    if (!b){ $('pubLoading').classList.add('hidden'); $('pubBad').classList.remove('hidden'); return; }
+    let info = null;
+    try { const bs = await db.collection('wineBatches').doc(bid(b)).get(); if (bs.exists) info = bs.data(); } catch(e) {}
+    const i = withDef(info); fillWine(i);
+    $('pubLoading').classList.add('hidden'); $('pubOwner').classList.remove('hidden');
+    $('oNum').textContent = `№ ${b.n} / ${i.total}`;
     if (b.name){
       $('oName').textContent = b.name;
       $('oMsg').textContent = b.msg || '';
@@ -222,7 +263,7 @@ function showPublic(){
 }
 
 // ----- admin -----
-let index = {}, bottles = {}, cur = null;
+let bottles = {}, batches = {}, cur = null, curBatch = DEF_ID, editing = null;
 function showAdmin(){
   $('pub').classList.add('hidden'); $('adm').classList.remove('hidden');
   if (!ready){ $('cfgWarn').classList.remove('hidden'); return; }
@@ -243,64 +284,163 @@ function showAdmin(){
     });
   };
   $('outBtn').onclick = () => auth.signOut();
-  $('q').oninput = render; $('flt').onchange = render; $('importBtn').onclick = doImport;
+  $('q').oninput = render; $('flt').onchange = render;
+  $('importBtn').onclick = doImport;
+  $('bSel').onchange = () => { curBatch = $('bSel').value; render(); };
+  $('bNew').onclick = () => openBatch(null);
+  $('bEdit').onclick = () => openBatch(curBatch);
+  $('bPrint').onclick = () => printStickers(curBatch);
+  $('bCsv').onclick = () => downloadCsv(curBatch);
 }
-function load(){
-  db.collection('wineBottles').get().then(qs => {
-    index = {}; bottles = {};
-    qs.forEach(d => { const v = d.data(); bottles[d.id] = v; if (v.n) index[v.n] = d.id; });
+async function load(){
+  try {
+    const [qb, qs] = await Promise.all([db.collection('wineBatches').get(), db.collection('wineBottles').get()]);
+    batches = {}; qb.forEach(d => batches[d.id] = d.data());
+    bottles = {}; qs.forEach(d => bottles[d.id] = d.data());
     $('importBox').classList.toggle('hidden', qs.size > 0);
-    render();
-  }).catch(e => { $('stats').textContent = 'წაკითხვა ვერ მოხერხდა (' + e.code + '). შეამოწმე Firestore-ის წესები.'; });
+    if (qs.size > 0 && !batches[DEF_ID] && Object.values(bottles).some(b => !b.batch)) {
+      const first = Object.assign({}, DEF, { created: Date.now() });
+      await db.collection('wineBatches').doc(DEF_ID).set(first); batches[DEF_ID] = first;
+    }
+    if (!batches[curBatch]) curBatch = Object.keys(batches).sort((a, b) => (batches[b].created || 0) - (batches[a].created || 0))[0] || DEF_ID;
+    fillBatchSel(); render();
+  } catch(e) { $('stats').textContent = 'წაკითხვა ვერ მოხერხდა (' + e.code + '). შეამოწმე Firestore-ის წესები (wineBatches).'; }
+}
+function fillBatchSel(){
+  const ids = Object.keys(batches).sort((a, b) => (batches[a].created || 0) - (batches[b].created || 0));
+  $('bSel').innerHTML = ids.map(id => `<option value="${id}" ${id === curBatch ? 'selected' : ''}>${esc(batches[id].name || id)} (${batches[id].total})</option>`).join('');
+}
+function listOf(batchId){
+  return Object.entries(bottles).filter(([, b]) => bid(b) === batchId).sort((a, b) => a[1].n - b[1].n);
 }
 function doImport(){
   let data;
   try { data = JSON.parse($('importTxt').value); } catch(e){ alert('JSON არასწორია'); return; }
   const list = Object.entries(data.index || {});
-  if (list.length !== TOTAL){ alert('ფაილში ' + list.length + ' ბოთლია, უნდა იყოს ' + TOTAL); return; }
+  if (!list.length){ alert('ფაილში ბოთლები ვერ მოიძებნა'); return; }
   const batch = db.batch();
   list.forEach(([n, c]) => batch.set(db.collection('wineBottles').doc(c), { n: Number(n) }));
   batch.commit().then(() => { $('importTxt').value = ''; load(); }).catch(e => alert('ვერ მოხერხდა: ' + e.code));
 }
 function render(){
   const q = $('q').value.trim().toLowerCase(), f = $('flt').value, g = $('grid');
+  const info = withDef(batches[curBatch]); const list = listOf(curBatch);
   g.innerHTML = ''; let given = 0;
-  for (let n = 1; n <= TOTAL; n++){
-    const c = index[n]; if (!c) continue;
-    const b = bottles[c] || {}; const on = !!b.name; if (on) given++;
-    if (f === 'free' && on) continue; if (f === 'on' && !on) continue;
-    if (q && !(String(n) === q || (b.name || '').toLowerCase().includes(q))) continue;
+  list.forEach(([c, b]) => {
+    const on = !!b.name; if (on) given++;
+    if (f === 'free' && on) return; if (f === 'on' && !on) return;
+    if (q && !(String(b.n) === q || (b.name || '').toLowerCase().includes(q))) return;
     const t = document.createElement('button');
     t.type = 'button'; t.className = 'tile' + (on ? ' on' : '');
-    const bb = document.createElement('b'); bb.textContent = '№ ' + n;
+    const bb = document.createElement('b'); bb.textContent = '№ ' + b.n;
     const sm = document.createElement('small'); sm.textContent = on ? b.name : 'თავისუფალი';
-    t.append(bb, sm); t.onclick = () => openBottle(n); g.append(t);
-  }
-  $('stats').textContent = `გაჩუქებული: ${given} / ${TOTAL} · თავისუფალი: ${TOTAL - given}`;
+    t.append(bb, sm); t.onclick = () => openBottle(c); g.append(t);
+  });
+  $('stats').textContent = `${info.name} · გაჩუქებული: ${given} / ${list.length} · თავისუფალი: ${list.length - given}`;
 }
-function openBottle(n){
-  const c = index[n], b = bottles[c] || {};
-  cur = { n, c };
-  $('mTitle').textContent = `ბოთლი № ${n} / ${TOTAL}`;
+function openBottle(c){
+  const b = bottles[c] || {}, info = withDef(batches[bid(b)]);
+  cur = { c };
+  $('mTitle').textContent = `ბოთლი № ${b.n} / ${info.total}`;
   $('mLink').textContent = BASE + '?b=' + c;
   $('mName').value = b.name || ''; $('mMsg').value = b.msg || '';
   $('mDate').value = b.date || new Date().toISOString().slice(0,10);
   $('modal').classList.remove('hidden'); $('mName').focus();
 }
+function saveBottle(rec){
+  return db.collection('wineBottles').doc(cur.c).set(rec).then(() => { bottles[cur.c] = rec; render(); $('modal').classList.add('hidden'); });
+}
 $('mClose').onclick = () => $('modal').classList.add('hidden');
 $('mSave').onclick = () => {
   const name = $('mName').value.trim();
   if (!name){ alert('ჩაწერე სახელი და გვარი'); return; }
-  const rec = { n: cur.n, name, msg: $('mMsg').value.trim(), date: $('mDate').value };
-  db.collection('wineBottles').doc(cur.c).set(rec).then(() => { bottles[cur.c] = rec; render(); $('modal').classList.add('hidden'); })
-    .catch(e => alert('შენახვა ვერ მოხერხდა: ' + e.code));
+  const b = bottles[cur.c];
+  const rec = { n: b.n, name, msg: $('mMsg').value.trim(), date: $('mDate').value };
+  if (b.batch) rec.batch = b.batch;
+  saveBottle(rec).catch(e => alert('შენახვა ვერ მოხერხდა: ' + e.code));
 };
 $('mClear').onclick = () => {
-  if (!confirm(`№ ${cur.n}-დან სახელი წაიშალოს?`)) return;
-  const rec = { n: cur.n };
-  db.collection('wineBottles').doc(cur.c).set(rec).then(() => { bottles[cur.c] = rec; render(); $('modal').classList.add('hidden'); })
-    .catch(e => alert('ვერ მოხერხდა: ' + e.code));
+  const b = bottles[cur.c];
+  if (!confirm(`№ ${b.n}-დან სახელი წაიშალოს?`)) return;
+  const rec = { n: b.n }; if (b.batch) rec.batch = b.batch;
+  saveBottle(rec).catch(e => alert('ვერ მოხერხდა: ' + e.code));
 };
+
+// ----- batches -----
+function openBatch(id){
+  editing = id;
+  const i = id ? withDef(batches[id]) : Object.assign({}, DEF, { name: '', vintage: '', alc: '' });
+  $('bmTitle').textContent = id ? 'ჩამოსხმის მონაცემები' : 'ახალი ჩამოსხმა';
+  $('bmName').value = i.name; $('bmGrape').value = i.grape; $('bmType').value = i.type;
+  $('bmVint').value = i.vintage; $('bmAlc').value = i.alc; $('bmVol').value = i.vol;
+  $('bmKa').value = i.ka; $('bmEn').value = i.en; $('bmCount').value = i.total;
+  $('bmCountWrap').classList.toggle('hidden', !!id);
+  $('bmNote').textContent = id ? 'ეს მონაცემები გამოჩნდება ამ ჩამოსხმის ყველა ბოთლის გვერდზე.' : 'შენახვისას შეიქმნება ახალი ბოთლები ახალი QR კოდებით, ნომრით 1-დან.';
+  $('bModal').classList.remove('hidden');
+}
+$('bmClose').onclick = () => $('bModal').classList.add('hidden');
+function newCode(){
+  const A = '23456789abcdefghjkmnpqrstuvwxyz', r = new Uint32Array(6); crypto.getRandomValues(r);
+  return Array.from(r, x => A[x % A.length]).join('');
+}
+$('bmSave').onclick = async () => {
+  const v = { name: $('bmName').value.trim(), grape: $('bmGrape').value.trim(), type: $('bmType').value.trim(), vintage: $('bmVint').value.trim(),
+    alc: $('bmAlc').value.trim(), vol: $('bmVol').value.trim() || '700 ml', ka: $('bmKa').value.trim(), en: $('bmEn').value.trim() };
+  if (!v.name){ alert('ჩაწერე დასახელება'); return; }
+  try {
+    if (editing){
+      await db.collection('wineBatches').doc(editing).set(v, { merge: true });
+      batches[editing] = Object.assign({}, batches[editing], v);
+    } else {
+      const n = parseInt($('bmCount').value, 10);
+      if (!(n >= 1 && n <= 2000)){ alert('რაოდენობა 1-დან 2000-მდე'); return; }
+      if (!confirm(`შეიქმნას ${n} ახალი ბოთლი („${v.name}“)?`)) return;
+      const id = 'b' + Date.now().toString(36);
+      const rec = Object.assign({}, v, { total: n, created: Date.now() });
+      await db.collection('wineBatches').doc(id).set(rec);
+      const used = new Set(Object.keys(bottles)), codes = [];
+      while (codes.length < n){ const c = newCode(); if (!used.has(c)){ used.add(c); codes.push(c); } }
+      for (let k = 0; k < n; k += 400){
+        const wb = db.batch();
+        codes.slice(k, k + 400).forEach((c, j) => { const r = { n: k + j + 1, batch: id }; wb.set(db.collection('wineBottles').doc(c), r); bottles[c] = r; });
+        await wb.commit();
+      }
+      batches[id] = rec; curBatch = id;
+    }
+    $('bModal').classList.add('hidden'); fillBatchSel(); render();
+    if (!editing) alert('მზადაა! ახლა დააჭირე „🖨 QR სტიკერები“-ს და დაბეჭდე.');
+  } catch(e) { alert('ვერ მოხერხდა: ' + (e.code || e.message)); }
+};
+function qrSvg(text){
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), b = 1, N = n + b * 2; let p = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) p += `M${x + b} ${y + b}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${N} ${N}" width="13mm" height="13mm" shape-rendering="crispEdges"><rect width="${N}" height="${N}" fill="#fff"/><path d="${p}" fill="#1E1A15"/></svg>`;
+}
+function printStickers(batchId){
+  const info = withDef(batches[batchId]), list = listOf(batchId);
+  if (!list.length){ alert('ამ ჩამოსხმაში ბოთლები არ არის'); return; }
+  const cells = list.map(([c, b]) => `<div class="c">${qrSvg(BASE + '?b=' + c)}<div class="t">№ ${b.n} / ${info.total}</div></div>`).join('');
+  const w = window.open('', '_blank');
+  if (!w){ alert('ბრაუზერმა ახალი ფანჯარა დაბლოკა — დაუშვი pop-up'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR — ${esc(info.name)}</title><style>
+@page{size:A4;margin:10mm} body{margin:0;font-family:Arial,sans-serif}
+.h{font-size:9pt;color:#555;margin:0 0 3mm}
+.g{display:grid;grid-template-columns:repeat(11,16mm);grid-auto-rows:19mm}
+.c{border:0.2mm dashed #bbb;display:flex;flex-direction:column;align-items:center;justify-content:center;break-inside:avoid}
+.t{font-size:6pt;font-weight:bold;color:#1E1A15;margin-top:0.6mm;white-space:nowrap}
+</style></head><body><p class="h">თანთოსეული — ${esc(info.name)} — QR სტიკერები. ბეჭდვა: 100% (Actual size / Default scale).</p><div class="g">${cells}</div>
+<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+  w.document.close();
+}
+function downloadCsv(batchId){
+  const info = withDef(batches[batchId]), list = listOf(batchId);
+  const csv = '﻿ნომერი,კოდი,სახელი,ბმული\n' + list.map(([c, b]) => `${b.n},${c},"${(b.name || '').replace(/"/g, '""')}",${BASE}?b=${c}`).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `tantoseuli-${(info.vintage || batchId)}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 
 isAdmin ? showAdmin() : showPublic();
 </script>
