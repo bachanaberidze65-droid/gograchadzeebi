@@ -203,9 +203,20 @@ a{color:var(--ochre)}
 <label class="field" style="flex:1">ნომრიდან<input id="lmFrom" type="number" min="1" value="1"></label>
 <label class="field" style="flex:1">ნომრამდე<input id="lmTo" type="number" min="1" value="10"></label>
 </div>
-<label class="field" style="display:flex;align-items:center;gap:8px"><input id="lmFront" type="checkbox" checked style="width:auto;margin:0"> წინა ეტიკეტი (90×120 მმ)</label>
-<label class="field" style="display:flex;align-items:center;gap:8px"><input id="lmBack" type="checkbox" checked style="width:auto;margin:0"> უკანა ეტიკეტი QR-ით (80×111 მმ)</label>
-<p class="link">თითოეულ ეტიკეტზე თავისი ნომერი და QR კოდი დაიბეჭდება. ბეჭდვის ფანჯარაში აირჩიე „Save as PDF“ და PDF წაიღე სტამბაში, ან პირდაპირ დაბეჭდე. Scale: 100%, Margins: None.</p>
+<label class="field">ბოთლის ზომა<select id="lmSize" style="display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);background:#fff">
+<option value="0.78">375 მლ (პატარა)</option>
+<option value="0.89">500 მლ</option>
+<option value="1">700–750 მლ (სტანდარტული)</option>
+<option value="1.11">1 ლიტრი</option>
+<option value="1.28">1.5 ლიტრი (მაგნუმი)</option>
+<option value="c">სხვა ზომა…</option>
+</select></label>
+<label class="field hidden" id="lmCustomWrap">წინა ეტიკეტის სიგანე, მმ<input id="lmCustom" type="number" min="40" max="200" value="90"></label>
+<p class="link" id="lmDims"></p>
+<label class="field" style="display:flex;align-items:center;gap:8px"><input id="lmFront" type="checkbox" checked style="width:auto;margin:0"> წინა ეტიკეტი</label>
+<label class="field" style="display:flex;align-items:center;gap:8px"><input id="lmBack" type="checkbox" checked style="width:auto;margin:0"> უკანა ეტიკეტი QR-ით</label>
+<label class="field" style="display:flex;align-items:center;gap:8px"><input id="lmBleed" type="checkbox" checked style="width:auto;margin:0"> სტამბისთვის: 3 მმ ზედმეტი კიდე და ჭრის ნიშნები</label>
+<p class="link">თითოეულ ეტიკეტზე თავისი ნომერი და QR კოდი დაიბეჭდება. ზომა იცვლება პროპორციულად. ბეჭდვის ფანჯარაში აირჩიე „Save as PDF“ და PDF წაიღე სტამბაში, ან პირდაპირ დაბეჭდე. Scale: 100%, Margins: None.</p>
 <div class="row">
 <button class="btn" id="lmGo" type="button">მომზადება</button>
 <button class="btn ghost" id="lmClose" type="button">დახურვა</button>
@@ -472,9 +483,19 @@ function openLabels(){
   if (!list.length){ alert('ამ ჩამოსხმაში ბოთლები არ არის'); return; }
   $('lmInfo').textContent = `${info.name} · ბოთლები 1–${list[list.length-1][1].n}`;
   $('lmFrom').value = 1; $('lmTo').value = Math.min(list[list.length-1][1].n, 10);
+  const ml = parseFloat(String(info.vol || '').replace(',', '.')) || 700, lit = /l|ლ/i.test(info.vol || '') && ml < 10 ? ml * 1000 : ml;
+  $('lmSize').value = lit <= 400 ? '0.78' : lit <= 550 ? '0.89' : lit <= 800 ? '1' : lit <= 1200 ? '1.11' : '1.28';
+  showDims();
   $('lModal').classList.remove('hidden');
 }
 $('lmClose').onclick = () => $('lModal').classList.add('hidden');
+const sizeK = () => $('lmSize').value === 'c' ? Math.max(40, Math.min(200, parseFloat($('lmCustom').value) || 90)) / 90 : parseFloat($('lmSize').value);
+function showDims(){
+  $('lmCustomWrap').classList.toggle('hidden', $('lmSize').value !== 'c');
+  const k = sizeK(), r = x => Math.round(x * k);
+  $('lmDims').textContent = `წინა: ${r(90)}×${r(120)} მმ · უკანა: ${r(80)}×${r(111)} მმ`;
+}
+$('lmSize').onchange = showDims; $('lmCustom').oninput = showDims;
 $('lmGo').onclick = () => {
   const from = parseInt($('lmFrom').value, 10), to = parseInt($('lmTo').value, 10);
   const doF = $('lmFront').checked, doB = $('lmBack').checked;
@@ -495,19 +516,30 @@ $('lmGo').onclick = () => {
     VINT: esc(info.vintage || '—'), ALCVOL: esc((info.alc ? info.alc + '% vol. · ' : '') + vol),
     KA: esc(info.ka), EN: esc(info.en), TOTAL: String(info.total)
   };
+  const k = sizeK(), bleed = $('lmBleed').checked, MM = 96 / 25.4;
+  const B = bleed ? 3 * MM : 0, M = bleed ? 9 * MM : 0;
+  const box = (w, h) => ({ W: w * k, H: h * k, PW: w * k + 2 * M, PH: h * k + 2 * M });
+  const F = box(340, 454), Bk = box(302, 420);
+  const marks = d => !bleed ? '' : [
+    [M, 0, 0.6, M - B - 2], [M + d.W, 0, 0.6, M - B - 2], [M, M + d.H + B + 2, 0.6, M - B - 2], [M + d.W, M + d.H + B + 2, 0.6, M - B - 2],
+    [0, M, M - B - 2, 0.6], [0, M + d.H, M - B - 2, 0.6], [M + d.W + B + 2, M, M - B - 2, 0.6], [M + d.W + B + 2, M + d.H, M - B - 2, 0.6]
+  ].map(([x, y, w, h]) => `<i style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join('');
+  const page = (cls, d, html) => `<div class="${cls}">${bleed ? `<div class="bl" style="left:${M - B}px;top:${M - B}px;width:${d.W + 2 * B}px;height:${d.H + 2 * B}px"></div>` : ''}<div class="lb" style="left:${M}px;top:${M}px;zoom:${k}">${html}</div>${marks(d)}</div>`;
   const pages = list.map(([c, b]) => {
     const m = Object.assign({}, base, { N: String(b.n), QR: qrSvg(BASE + '?b=' + c).replace('width="13mm" height="13mm"', 'width="52" height="52"') });
-    return (doF ? `<div class="pf">${fill(LBL_FRONT, m)}</div>` : '') + (doB ? `<div class="pb">${fill(LBL_BACK, m)}</div>` : '');
+    return (doF ? page('pf', F, fill(LBL_FRONT, m)) : '') + (doB ? page('pb', Bk, fill(LBL_BACK, m)) : '');
   }).join('');
+  const css = `@page front{size:${F.PW}px ${F.PH}px;margin:0} @page back{size:${Bk.PW}px ${Bk.PH}px;margin:0}
+.pf,.pb{position:relative;overflow:hidden;break-after:page;background:#fff}
+.pf{page:front;width:${F.PW}px;height:${F.PH}px} .pb{page:back;width:${Bk.PW}px;height:${Bk.PH}px}
+.bl{position:absolute;background:#F2EBDD} .lb{position:absolute} i{position:absolute;background:#000;display:block}`;
   const w = window.open('', '_blank');
   if (!w){ alert('ბრაუზერმა ახალი ფანჯარა დაბლოკა — დაუშვი pop-up'); return; }
   w.document.write(`<!doctype html><html lang="ka"><head><meta charset="utf-8"><title>თანთოსეული — ეტიკეტები ${from}–${to}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian:wght@300;400;600&family=Noto+Sans+Georgian:wght@400;500&family=Oswald:wght@400;500&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;padding:0;background:#888}
-@page front{size:340px 454px;margin:0} @page back{size:302px 420px;margin:0}
-.pf{page:front;width:340px;height:454px;overflow:hidden;break-after:page}
-.pb{page:back;width:302px;height:420px;overflow:hidden;break-after:page}
+${css}
 @media screen{.pf,.pb{margin:12px auto;box-shadow:0 2px 8px rgba(0,0,0,.4)}}
 @media print{html,body{background:none}}
 </style></head><body>${LBL_SPRITE}${pages}
