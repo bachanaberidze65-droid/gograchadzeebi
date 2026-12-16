@@ -154,7 +154,7 @@ a{color:var(--ochre)}
 <label class="field" style="margin-top:0"><textarea id="importTxt" placeholder="{ ... }"></textarea></label>
 <div class="row"><button class="btn" id="importBtn" type="button">200 ბოთლის ჩატვირთვა</button></div>
 </div>
-<p class="stats" id="stats"></p>
+<button type="button" id="gTog" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:1px solid var(--line);padding:10px 12px;margin:6px 0;font:inherit;cursor:pointer;color:inherit"><span id="gArr" style="font-size:12px;width:12px">▸</span><span class="stats" id="stats" style="margin:0;flex:1"></span><span id="gHint" style="font-size:13px;opacity:.7">გახსნა</span></button>
 <div class="grid" id="grid"></div>
 </div>
 </section>
@@ -363,8 +363,12 @@ function doImport(){
   list.forEach(([n, c]) => batch.set(db.collection('wineBottles').doc(c), { n: Number(n) }));
   batch.commit().then(() => { $('importTxt').value = ''; load(); }).catch(e => alert('ვერ მოხერხდა: ' + e.code));
 }
+let gridOpen = false; try { gridOpen = localStorage.getItem('tsGrid') === '1'; } catch(e){}
+$('gTog').onclick = () => { gridOpen = !gridOpen; try { localStorage.setItem('tsGrid', gridOpen ? '1' : '0'); } catch(e){} render(); };
 function render(){
   const q = $('q').value.trim().toLowerCase(), f = $('flt').value, g = $('grid');
+  const open = gridOpen || !!q || f !== 'all';
+  g.style.display = open ? '' : 'none'; $('gArr').textContent = open ? '▾' : '▸'; $('gHint').textContent = open ? 'დაკეცვა' : 'გახსნა';
   const info = withDef(batches[curBatch]); const list = listOf(curBatch);
   g.innerHTML = ''; let given = 0;
   list.forEach(([c, b]) => {
