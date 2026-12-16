@@ -194,6 +194,8 @@ a{color:var(--ochre)}
 <p class="link" id="bmImgNote" style="margin:6px 0">ატვირთე მტევნის ფოტო თეთრ ან ერთფეროვან ფონზე — ფონს აპი თვითონ მოაშორებს და ეტიკეტზე ჩასვამს.</p>
 <button class="btn ghost" id="bmImgReset" type="button" style="padding:6px 10px;font-size:13px">რქაწითელის სურათზე დაბრუნება</button>
 </div></div></div>
+<div class="field">ეტიკეტის ხედი <span style="opacity:.65;font-size:13px">(იცვლება წერისას · დააჭირე გასადიდებლად)</span>
+<div id="bmPrev" style="display:flex;gap:8px;margin-top:6px;cursor:zoom-in;align-items:flex-start"></div></div>
 <label class="field" id="bmCountWrap">ბოთლების რაოდენობა<input id="bmCount" type="number" min="1" max="2000" value="200"></label>
 <p class="link" id="bmNote"></p>
 <div class="row">
@@ -203,6 +205,9 @@ a{color:var(--ochre)}
 </div>
 </div>
 
+<div id="pvBig" class="hidden" style="position:fixed;inset:0;z-index:99;background:rgba(20,16,10,.88);overflow:auto;padding:18px 10px;cursor:zoom-out">
+<div id="pvBigIn" style="display:flex;flex-direction:column;align-items:center;gap:16px"></div>
+<p style="text-align:center;color:#eee;font-size:14px;margin:14px 0 4px">დააჭირე ნებისმიერ ადგილას დასახურად</p></div>
 <div class="modal hidden" id="lModal">
 <div class="sheet">
 <h3>ეტიკეტების დაბეჭდვა</h3>
@@ -421,16 +426,60 @@ function openBatch(id){
   $('bmKa').value = i.ka; $('bmEn').value = i.en; $('bmCount').value = i.total;
   $('bmCountWrap').classList.toggle('hidden', !!id);
   pendImg = undefined; $('bmImgFile').value = ''; $('bmImgPrev').src = i.img || GRAPE_IMG;
+  setTimeout(drawPreview, 30);
   $('bmNote').textContent = id ? 'ეს მონაცემები გამოჩნდება ამ ჩამოსხმის ყველა ბოთლის გვერდზე.' : 'შენახვისას შეიქმნება ახალი ბოთლები ახალი QR კოდებით, ნომრით 1-დან.';
   $('bModal').classList.remove('hidden');
 }
 $('bmClose').onclick = () => $('bModal').classList.add('hidden');
+/* ---------- ეტიკეტის ცოცხალი ხედი ---------- */
+function ensureSprite(){
+  if (document.getElementById('tsSprite')) return;
+  const d = document.createElement('div'); d.id = 'tsSprite'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = LBL_SPRITE; document.body.appendChild(d);
+}
+function formInfo(){
+  const old = editing ? withDef(batches[editing]) : DEF;
+  return { grape: $('bmGrape').value.trim(), type: $('bmType').value.trim(), vintage: $('bmVint').value.trim(),
+    alc: $('bmAlc').value.trim(), vol: $('bmVol').value.trim() || '700 ml', ka: $('bmKa').value.trim(), en: $('bmEn').value.trim(),
+    total: editing ? old.total : (parseInt($('bmCount').value, 10) || 0),
+    img: pendImg === undefined ? (editing ? (batches[editing].img || '') : '') : (pendImg || '') };
+}
+function labelBox(tpl, w, h, m, sc){
+  const o = document.createElement('div');
+  o.style.cssText = `width:${w * sc}px;height:${h * sc}px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.25)`;
+  const i = document.createElement('div');
+  i.style.cssText = `width:${w}px;height:${h}px;transform:scale(${sc});transform-origin:0 0`;
+  i.innerHTML = fill(tpl, m); o.appendChild(i); return o;
+}
+function previewMap(){
+  const m = labelMap(formInfo());
+  m.N = '1'; m.QR = qrSvg(BASE + '?b=preview');
+  return m;
+}
+let pvT = null;
+function drawPreview(){
+  ensureSprite();
+  const m = previewMap(), box = $('bmPrev'), W = Math.max(240, box.clientWidth || 300);
+  const sc = (W - 8) / (340 + 302);
+  box.innerHTML = '';
+  box.append(labelBox(LBL_FRONT, 340, 454, m, sc), labelBox(LBL_BACK, 302, 420, m, sc));
+}
+const schedPreview = () => { clearTimeout(pvT); pvT = setTimeout(drawPreview, 180); };
+['bmGrape','bmType','bmVint','bmAlc','bmVol','bmKa','bmEn','bmCount'].forEach(id => $(id).addEventListener('input', schedPreview));
+$('bmPrev').onclick = () => {
+  ensureSprite();
+  const m = previewMap(), W = Math.min(window.innerWidth - 20, 520), inn = $('pvBigIn');
+  inn.innerHTML = '';
+  inn.append(labelBox(LBL_FRONT, 340, 454, m, W / 340), labelBox(LBL_BACK, 302, 420, m, (W * 0.89) / 302));
+  $('pvBig').classList.remove('hidden');
+};
+$('pvBig').onclick = () => $('pvBig').classList.add('hidden');
 let pendImg;
-$('bmImgReset').onclick = () => { pendImg = null; $('bmImgFile').value = ''; $('bmImgPrev').src = GRAPE_IMG; };
+$('bmImgReset').onclick = () => { pendImg = null; $('bmImgFile').value = ''; $('bmImgPrev').src = GRAPE_IMG; schedPreview(); };
 $('bmImgFile').onchange = async () => {
   const f = $('bmImgFile').files[0]; if (!f) return;
   $('bmImgNote').textContent = 'მუშავდება…';
-  try { pendImg = await grapeFromPhoto(f); $('bmImgPrev').src = pendImg; $('bmImgNote').textContent = '✓ მზადაა. დააჭირე „შენახვა“.'; }
+  try { pendImg = await grapeFromPhoto(f); $('bmImgPrev').src = pendImg; $('bmImgNote').textContent = '✓ მზადაა. დააჭირე „შენახვა“.'; schedPreview(); }
   catch(e){ $('bmImgNote').textContent = 'ვერ დამუშავდა: ' + (e.message || e); }
 };
 function grapeFromPhoto(file){
@@ -596,6 +645,9 @@ function labelJob(){
   const info = withDef(batches[curBatch]);
   const list = listOf(curBatch).filter(([, b]) => b.n >= from && b.n <= to);
   if (!list.length){ alert('ამ შუალედში ბოთლი არ არის'); return null; }
+  return { from, to, doF, doB, info, list, base: labelMap(info), k: sizeK(), bleed: $('lmBleed').checked };
+}
+function labelMap(info){
   const g = (info.grape || '').split('·').map(x => x.trim());
   const gKa = g[0] || '', gEn = (g[1] || g[0] || '').toUpperCase();
   const t = (info.type || '').split('·').map(x => x.trim());
@@ -608,7 +660,7 @@ function labelJob(){
     VINT: esc(info.vintage || '—'), ALCVOL: esc((info.alc ? info.alc + '% vol. · ' : '') + vol),
     KA: esc(info.ka), EN: esc(info.en), TOTAL: String(info.total), GRAPEIMG: info.img || ''
   };
-  return { from, to, doF, doB, info, list, base, k: sizeK(), bleed: $('lmBleed').checked };
+  return base;
 }
 $('lmGo').onclick = () => {
   const J = labelJob(); if (!J) return;
